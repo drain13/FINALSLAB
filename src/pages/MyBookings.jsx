@@ -1,96 +1,60 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { useDataStore } from "../store/dataStore";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import api from "../api/axios";
 import { useAuthStore } from "../store/authStore";
-import { errMsg, fmtDate, peso, same } from "../lib/helpers";
-import StatusBadge from "../components/StatusBadge";
+import { errMsg } from "../lib/helpers";
+import Field from "../components/Field";
 import Notice from "../components/Notice";
-import EditBookingModal from "../components/EditBookingModal";
 
-const tabs = ["All", "Pending", "Approved", "Declined", "Cancelled"];
-
-export default function MyBookings() {
-  const user = useAuthStore((s) => s.user);
+export default function Login() {
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const login = useAuthStore((s) => s.login);
+  const navigate = useNavigate();
   const location = useLocation();
-  const { rooms, bookings, fetchRooms, fetchBookings, updateBooking } = useDataStore();
-  const [tab, setTab] = useState("All");
-  const [editing, setEditing] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([fetchRooms(), fetchBookings()]).catch((e) => setError(errMsg(e))).finally(() => setLoading(false));
-  }, [fetchRooms, fetchBookings]);
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const mine = bookings.filter((b) => same(b.userId, user.id)).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  const shown = tab === "All" ? mine : mine.filter((b) => b.status === tab);
+  const submit = async (e) => {
+    e.preventDefault();
+    const errs = {};
+    if (!form.email.trim()) errs.email = "Enter your email or username.";
+    if (!form.password) errs.password = "Enter your password.";
+    setErrors(errs);
+    setServerError("");
+    if (Object.keys(errs).length) return;
 
-  const cancel = async (b) => {
-    const refundNote = `You will be refunded ${peso(b.total)} to your ${b.paymentMethod}.`;
-    if (!window.confirm(`Cancel this reservation? ${refundNote}`)) return;
-    setError("");
+    setLoading(true);
     try {
-      await updateBooking({ ...b, status: "Cancelled", paymentStatus: "Refunded" });
-    } catch (e) {
-      setError(errMsg(e));
+      const { data } = await api.get("/users");
+      const user = data.find((u) => u.email.toLowerCase() === form.email.trim().toLowerCase() && u.password === form.password);
+      if (!user) return setServerError("Email or password is incorrect.");
+      login(user);
+      navigate(user.role === "admin" ? "/admin" : location.state?.from || "/", { replace: true });
+    } catch (err) {
+      setServerError(errMsg(err));
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="font-display text-3xl font-bold">My bookings</h1>
-      <div className="mt-4 space-y-3">
-        {location.state?.created && <Notice tone="success">Payment received. Your request is Pending until the hotel approves it.</Notice>}
-        <Notice tone="error">{error}</Notice>
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-        {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t}
-            className={`rounded-full border px-3 py-1 text-sm ${tab === t ? "border-sea bg-sea text-white" : "border-line hover:bg-mist"}`}>{t}</button>
-        ))}
-      </div>
-
-      {loading && <p className="mt-6 text-sm text-ink/60">Loading bookings…</p>}
-      {!loading && shown.length === 0 && (
-        <div className="card mt-6 p-6 text-center">
-          <p>No {tab === "All" ? "" : tab.toLowerCase() + " "}bookings yet.</p>
-          <Link to="/rooms" className="btn-primary mt-3">Browse rooms</Link>
-        </div>
-      )}
-
-      <ul className="mt-6 space-y-4">
-        {shown.map((b) => {
-          const room = rooms.find((r) => same(r.id, b.roomId));
-          const canEdit = b.status === "Pending";
-          const canCancel = b.status === "Pending" || b.status === "Approved";
-          return (
-            <li key={b.id} className="card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-xl font-bold">{b.roomName}</h2>
-                  <p className="text-sm text-ink/70">{fmtDate(b.checkIn)} to {fmtDate(b.checkOut)} · {b.nights} night{b.nights === 1 ? "" : "s"} · {b.guests} guest{b.guests === 1 ? "" : "s"}</p>
-                </div>
-                <StatusBadge status={b.status} />
-              </div>
-              <div className="mt-3 flex flex-wrap items-end justify-between gap-3 text-sm">
-                <div>
-                  <p>Total {peso(b.total)} · {b.paymentDetail}</p>
-                  <p className={b.paymentStatus === "Refunded" ? "text-brass" : "text-ink/60"}>Payment: {b.paymentStatus}</p>
-                  {b.requests && <p className="text-ink/60">Request: {b.requests}</p>}
-                </div>
-                <div className="flex gap-2">
-                  {canEdit && room && <button className="btn-outline" onClick={() => setEditing({ booking: b, room })}>Edit</button>}
-                  {canCancel && <button className="btn-danger" onClick={() => cancel(b)}>Cancel and refund</button>}
-                </div>
-              </div>
-              {b.status === "Pending" && <p className="mt-2 text-xs text-ink/60">Waiting for admin approval. You can edit until it is approved.</p>}
-            </li>
-          );
-        })}
-      </ul>
-
-      {editing && <EditBookingModal booking={editing.booking} room={editing.room} onClose={() => setEditing(null)} />}
+    <div className="mx-auto max-w-md px-4 py-12">
+      <h1 className="font-display text-3xl font-bold">Log in</h1>
+      <p className="mt-1 text-sm text-ink/70">Members and hotel staff use the same page.</p>
+      <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+        <Notice tone="error">{serverError}</Notice>
+        <Field label="Email or username" error={errors.email}>
+          <input className={`input ${errors.email ? "input-error" : ""}`} name="email" type="text" value={form.email} onChange={change} autoComplete="email" />
+        </Field>
+        <Field label="Password" error={errors.password}>
+          <input className={`input ${errors.password ? "input-error" : ""}`} name="password" type="password" value={form.password} onChange={change} autoComplete="current-password" />
+        </Field>
+        <button className="btn-primary w-full" disabled={loading}>{loading ? "Logging in…" : "Log in"}</button>
+      </form>
+      <p className="mt-4 text-sm">No account yet? <Link to="/signup" className="font-medium text-sea underline">Sign up</Link></p>
     </div>
   );
 }
