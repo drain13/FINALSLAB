@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --color-ink: #14283a;
+  --color-sea: #1d6b73;
+  --color-sea-dark: #154f55;
+  --color-mist: #eef3f3;
+  --color-brass: #b5842f;
+  --color-line: #d5dfe0;
+}
+
+body { font-family: var(--font-sans); color: var(--color-ink); background: #fff; }
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea disabled:opacity-50 disabled:cursor-not-allowed bg-sea text-white hover:bg-sea-dark; }
+  .btn-outline { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea disabled:opacity-50 disabled:cursor-not-allowed border border-line bg-white text-ink hover:bg-mist; }
+  .btn-danger { @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea disabled:opacity-50 disabled:cursor-not-allowed bg-red-700 text-white hover:bg-red-800; }
+  .input { @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm focus:border-sea focus:outline-2 focus:outline-sea/30; }
+  .input-error { @apply border-red-600; }
+  .card { @apply rounded-lg border border-line bg-white; }
+}
