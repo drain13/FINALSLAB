@@ -10,7 +10,7 @@ import Contact from "./pages/Contact";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Rooms from "./pages/Rooms";
-import BookRoom from "./pages/BookRoom";
+import BookRoom from "./pages/BookRooms";
 import MyBookings from "./pages/MyBookings";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -53,7 +53,7 @@ export default function App() {
           </Routes>
         )}
       </main>
-      <footer className="border-t border-line py-4 text-center text-xs text-ink/60">Alon Hotel · 12 Bayview Road, General Trias, Cavite</footer>
+      <footer className="border-t border-line py-4 text-center text-xs text-ink/60">PalKu Hotel · 12 Bayview Road, General Trias, Cavite</footer>
     </div>
   );
 }
