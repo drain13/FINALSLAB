@@ -10,7 +10,7 @@ import Contact from "./pages/Contact";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Rooms from "./pages/Rooms";
-import BookRoom from "./pages/BookRooms";
+import BookRoom from "./pages/BookRoom";
 import MyBookings from "./pages/MyBookings";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
