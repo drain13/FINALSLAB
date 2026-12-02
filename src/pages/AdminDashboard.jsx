@@ -1,4 +1,176 @@
-height="64" fill={female ? "#f3d9dc" : "#d6e2f0"} />
+import { useEffect, useMemo, useState } from "react";
+import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import axios from "axios";
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001",
+  timeout: 5000,
+});
+
+const NAVY = "#15263a";
+const GOLD = "#b8862f";
+const serif = { fontFamily: "'Fraunces', Georgia, serif" };
+
+const peso = (n) => "₱" + Number(n || 0).toLocaleString("en-PH");
+const nights = (a, b) =>
+  Math.max(1, Math.round((new Date(b) - new Date(a)) / 86400000));
+
+const badge = {
+  Pending: "bg-amber-50 text-amber-700 border-amber-200",
+  Approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Cancelled: "bg-red-50 text-red-700 border-red-200",
+};
+
+const btn = "rounded px-3 py-1.5 text-xs font-medium transition active:scale-95";
+const goldBtn = `${btn} text-white hover:brightness-110`;
+const lineBtn = `${btn} border border-slate-300 text-slate-700 hover:bg-slate-50`;
+
+const seedRooms = [
+  { id: 1, name: "Bayview Standard", type: "Standard", rate: 1800, available: true },
+  { id: 2, name: "Garden Deluxe", type: "Deluxe", rate: 2800, available: true },
+  { id: 3, name: "Sunset Suite", type: "Suite", rate: 4500, available: false },
+];
+
+const seedBookings = [
+  { id: 101, guest: "Maria Santos", roomId: 2, checkIn: "2026-12-05", checkOut: "2026-12-07", status: "Pending" },
+  { id: 102, guest: "John Reyes", roomId: 1, checkIn: "2026-12-03", checkOut: "2026-12-04", status: "Approved" },
+  { id: 103, guest: "Ana Cruz", roomId: 3, checkIn: "2026-12-10", checkOut: "2026-12-13", status: "Pending" },
+  { id: 104, guest: "Paolo Dela Cruz", roomId: 2, checkIn: "2026-11-28", checkOut: "2026-11-30", status: "Cancelled" },
+];
+
+const useAdminStore = create(
+  persist(
+    (set, get) => ({
+  rooms: [],
+  bookings: [],
+  loading: true,
+  offline: false,
+  toast: null,
+  seeded: false,
+
+  notify: (msg, type = "ok") => {
+    set({ toast: { msg, type } });
+    setTimeout(() => set((s) => (s.toast?.msg === msg ? { toast: null } : s)), 2500);
+  },
+
+  fetchAll: async () => {
+    set({ loading: true });
+    try {
+      const [r, b] = await Promise.all([api.get("/rooms"), api.get("/bookings")]);
+      set({ rooms: r.data, bookings: b.data, offline: false });
+    } catch {
+      set((s) =>
+        s.seeded
+          ? { offline: true }
+          : { rooms: seedRooms, bookings: seedBookings, seeded: true, offline: true }
+      );
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  setBookingStatus: async (id, status) => {
+    const prev = get().bookings;
+    set({ bookings: prev.map((b) => (b.id === id ? { ...b, status } : b)) });
+    try {
+      if (!get().offline) await api.patch(`/bookings/${id}`, { status });
+      get().notify(`Booking ${status.toLowerCase()}`);
+    } catch {
+      set({ bookings: prev });
+      get().notify("Couldn't update the booking. Try again.", "err");
+    }
+  },
+
+  saveRoom: async (room) => {
+    const prev = get().rooms;
+    try {
+      if (room.id) {
+        set({ rooms: prev.map((r) => (r.id === room.id ? { ...r, ...room } : r)) });
+        if (!get().offline) await api.put(`/rooms/${room.id}`, room);
+        get().notify("Room updated");
+      } else {
+        let created = { ...room, id: Date.now(), available: true };
+        if (!get().offline) created = (await api.post("/rooms", created)).data;
+        set({ rooms: [...prev, created] });
+        get().notify("Room added");
+      }
+    } catch {
+      set({ rooms: prev });
+      get().notify("Couldn't save the room. Try again.", "err");
+    }
+  },
+
+  toggleRoom: async (id) => {
+    const prev = get().rooms;
+    const room = prev.find((r) => r.id === id);
+    const next = { ...room, available: !room.available };
+    set({ rooms: prev.map((r) => (r.id === id ? next : r)) });
+    try {
+      if (!get().offline) await api.put(`/rooms/${id}`, next);
+      get().notify(next.available ? "Room is now available" : "Room marked unavailable");
+    } catch {
+      set({ rooms: prev });
+      get().notify("Couldn't update the room. Try again.", "err");
+    }
+  },
+    }),
+    {
+      name: "palku-admin",
+      partialize: (s) => ({ rooms: s.rooms, bookings: s.bookings, seeded: s.seeded }),
+    }
+  )
+);
+
+const hash = async (text) => {
+  if (!window.crypto?.subtle) {
+    let n = 5381;
+    for (const c of text) n = (n * 33) ^ c.charCodeAt(0);
+    return "x" + (n >>> 0).toString(16);
+  }
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+
+const useAuth = create(
+  persist(
+    (set, get) => ({
+      accounts: [],
+      admin: null,
+      register: async (name, gender, username, password) => {
+        const taken = get().accounts.some((a) => a.username.toLowerCase() === username.toLowerCase());
+        if (taken) return "That username is already taken.";
+        const account = { name, gender, username, password: await hash(password), createdAt: new Date().toISOString() };
+        set({ accounts: [...get().accounts, account] });
+        return null;
+      },
+      login: async (username, password) => {
+        const h = await hash(password);
+        const found = get().accounts.find(
+          (a) => a.username.toLowerCase() === username.toLowerCase() && a.password === h
+        );
+        if (!found) return false;
+        set({ admin: { name: found.name, gender: found.gender, username: found.username, createdAt: found.createdAt } });
+        return true;
+      },
+      logout: () => set({ admin: null }),
+    }),
+    { name: "palku-auth" }
+  )
+);
+
+function RequireAdmin({ children }) {
+  const { admin } = useAuth();
+  if (!admin) return <Navigate to="/admin/login" replace />;
+  return children;
+}
+
+function Avatar({ gender, size = 36 }) {
+  const female = gender === "female";
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className="shrink-0 rounded-full" aria-hidden="true">
+      <rect width="64" height="64" fill={female ? "#f3d9dc" : "#d6e2f0"} />
       {female && <path d="M13 60V30c0-13 8-20 19-20s19 7 19 20v30z" fill="#3b2a24" />}
       <path d="M8 64c2-12 12-18 24-18s22 6 24 18z" fill={female ? GOLD : NAVY} />
       <rect x="28" y="38" width="8" height="10" fill="#e8b996" />
