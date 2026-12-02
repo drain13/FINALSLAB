@@ -20,7 +20,7 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = "Enter a valid email address.";
+    if (!form.email.trim()) errs.email = "Enter your email or username.";
     if (!form.password) errs.password = "Enter your password.";
     setErrors(errs);
     setServerError("");
@@ -46,8 +46,8 @@ export default function Login() {
       <p className="mt-1 text-sm text-ink/70">Members and hotel staff use the same page.</p>
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         <Notice tone="error">{serverError}</Notice>
-        <Field label="Email" error={errors.email}>
-          <input className={`input ${errors.email ? "input-error" : ""}`} name="email" type="email" value={form.email} onChange={change} autoComplete="email" />
+        <Field label="Email or username" error={errors.email}>
+          <input className={`input ${errors.email ? "input-error" : ""}`} name="email" type="text" value={form.email} onChange={change} autoComplete="email" />
         </Field>
         <Field label="Password" error={errors.password}>
           <input className={`input ${errors.password ? "input-error" : ""}`} name="password" type="password" value={form.password} onChange={change} autoComplete="current-password" />
