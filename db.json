@@ -97,6 +97,24 @@
       ],
       "description": "Extra space and a lounge corner for longer, slower stays.",
       "id": 5
+    },
+    {
+      "name": "Presidential Suite",
+      "type": "Premium",
+      "price": 12500,
+      "capacity": 6,
+      "size": 90,
+      "bed": "2 King beds + sofa bed",
+      "view": "Panoramic bay view",
+      "amenities": [
+        "Private terrace",
+        "Dining area",
+        "Butler service",
+        "Jacuzzi",
+        "Wi-Fi"
+      ],
+      "description": "The top floor of the hotel, with a terrace over the whole bay.",
+      "id": 6
     }
   ],
   "promos": [
