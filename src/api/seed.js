@@ -9,35 +9,40 @@ const rooms = [
   { name: "Presidential Suite", type: "Premium", price: 12500, capacity: 6, size: 90, bed: "2 King beds + sofa bed", view: "Panoramic bay view", amenities: ["Private terrace", "Dining area", "Butler service", "Jacuzzi", "Wi-Fi"], description: "The top floor of the hotel, with a terrace over the whole bay." },
 ];
 
-const promos = [
-  { title: "Weekday Escape", room: "Standard Queen", discount: 15, description: "Save on Monday to Thursday stays.", active: true },
-  { title: "Bay View Upgrade", room: "Deluxe King Bay View", discount: 20, description: "Wake up to the bay for less.", active: true },
-  { title: "Family Weekend", room: "Family Suite", discount: 25, description: "Bring everyone. Breakfast for 4 included.", active: true },
-  { title: "Welcome Offer", room: "all", discount: 5, description: "A small thank-you on every room.", active: true },
-];
+export const adminAccount = {
+  name: "PalKu Admin",
+  email: "Admin",
+  password: "Admin123",
+  phone: "09170000000",
+  role: "admin",
+};
 
-let seeding;
-export function ensureSeed() {
-  if (!seeding) seeding = run().catch((e) => { seeding = null; throw e; });
-  return seeding;
-}
+let ran = false;
 
-async function run() {
-  const { data: existingRooms } = await api.get("/rooms");
-  const have = new Set(existingRooms.map((r) => r.name));
-  const all = [...existingRooms];
-  for (const room of rooms) {
-    if (!have.has(room.name)) {
-      const { data } = await api.post("/rooms", room);
-      all.push(data);
+export async function ensureSeed() {
+  if (ran) return;
+  ran = true;
+  try {
+    let { data: roomList } = await api.get("/rooms");
+    if (!roomList.length) {
+      roomList = [];
+      for (const r of rooms) roomList.push((await api.post("/rooms", r)).data);
     }
-  }
-
-  const { data: existingPromos } = await api.get("/promos");
-  if (existingPromos.length === 0) {
-    for (const { room, ...promo } of promos) {
-      const roomId = room === "all" ? "all" : all.find((r) => r.name === room)?.id;
-      if (roomId !== undefined) await api.post("/promos", { ...promo, roomId });
+    const { data: promoList } = await api.get("/promos");
+    if (!promoList.length) {
+      const byName = (n) => roomList.find((r) => r.name === n)?.id ?? "all";
+      const starter = [
+        { title: "Weekday Escape", roomId: byName("Standard Queen"), discount: 15, description: "Save on Monday to Thursday stays.", active: true },
+        { title: "Bay View Upgrade", roomId: byName("Deluxe King Bay View"), discount: 20, description: "Wake up to the bay for less.", active: true },
+        { title: "Family Weekend", roomId: byName("Family Suite"), discount: 25, description: "Bring everyone. Breakfast for 4 included.", active: true },
+        { title: "Member Welcome", roomId: "all", discount: 5, description: "A small thank-you on every room.", active: true },
+      ];
+      for (const p of starter) await api.post("/promos", p);
     }
+    const { data: users } = await api.get("/users");
+    if (!users.some((u) => u.role === "admin")) await api.post("/users", adminAccount);
+  } catch (e) {
+    ran = false;
+    throw e;
   }
 }
