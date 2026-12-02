@@ -28,7 +28,7 @@ export default function Navbar() {
     <header className="bg-ink text-white">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to={user?.role === "admin" ? "/admin" : "/"} className="font-display text-xl font-bold tracking-tight">
-          Alon Hotel
+          PalKu Hotel
           {user?.role === "admin" && <span className="ml-2 rounded bg-brass px-1.5 py-0.5 font-sans text-xs font-medium">Admin</span>}
         </Link>
 
