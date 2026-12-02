@@ -3,7 +3,7 @@ export default function Contact() {
     ["Address", "12 Bayview Road, General Trias, Cavite, Philippines"],
     ["Phone", "(046) 555-0142"],
     ["Mobile", "0917 000 0142"],
-    ["Email", "reservations@alonhotel.com"],
+    ["Email", "reservations@palkuhotel.com"],
     ["Front desk", "Open 24 hours"],
     ["Check-in / out", "Check-in from 2:00 PM. Check-out by 12:00 NN."],
   ];
